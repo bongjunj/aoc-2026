@@ -44,7 +44,7 @@ let total_distance program =
   List.fold_left
     (fun (dist, curr) instr ->
       let steps, dest = walk instr curr in
-      Format.printf "steps: %d, dest: %s@." steps (waypoint_to_string dest);
+      (* Format.printf "steps: %d, dest: %s@." steps (waypoint_to_string dest); *)
       (dist + steps, dest))
     (0, Red) program
 
@@ -76,11 +76,10 @@ let farthest curr instr_counter =
   let keys = Counter.keys instr_counter in
   let distances =
     keys
-    |> List.map (fun key -> (key, walk curr key |> fst))
+    |> List.map (fun key -> (key, walk key curr |> fst))
     |> List.sort (fun (k1, dist1) (k2, dist2) -> dist2 - dist1)
-    |> List.map (fun (k, d) -> Format.eprintf "k: %s, d: %d@." (waypoint_to_string k) d; (k, d))
+    (* |> List.map (fun (k, d) -> Format.eprintf "k: %s, d: %d@." (waypoint_to_string k) d; (k, d)) *)
   in
-  
 
   distances |> List.hd
 
@@ -100,6 +99,9 @@ let rearrange program =
     if Counter.keys instr_counter = [] then acc
     else
       let next, dist = farthest curr instr_counter in
+      Format.eprintf "curr: %s, farthest: %s, dist: %d@."
+        (waypoint_to_string curr)
+        (waypoint_to_string next) dist;
       loop next (next :: acc) (Counter.dec next instr_counter)
   in
 
@@ -110,11 +112,28 @@ let read_file filename =
 
 let program_of_string input =
   input |> String.to_seq |> List.of_seq |> List.map parse_instruction
-  
+
+let () =
+  let rearranged_test1 = rearrange (program_of_string "vrvbvg") in
+  let test1_output = (program_to_string rearranged_test1) in
+  Format.eprintf "test1: %s@." test1_output;
+
+  assert (test1_output = "rvvvbg")
+
+let () =
+  let rearranged_test2 = rearrange (program_of_string "groovyyoyo") in
+  let dist, curr = total_distance rearranged_test2 in
+
+
+  assert (dist = 55);
+
+  let rearranged_test3 = rearrange (program_of_string "roygbvroygbvroygbv") in
+  let dist, curr = total_distance rearranged_test3 in
+
+  assert (dist = 103)
+
 let () =
   let program = program_of_string (read_file "input-2") in
-  let rearranged_test1 = rearrange (program_of_string "vrvbvg") in
-  Format.eprintf "test1: %s@." (program_to_string rearranged_test1);
   
   let rearranged = rearrange program in
   List.iter (fun wp -> Format.eprintf "%s" (waypoint_to_string wp)) rearranged;
