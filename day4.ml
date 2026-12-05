@@ -95,9 +95,8 @@ let () =
 
 let () =
   let lines = In_channel.with_open_text "./input-4" In_channel.input_lines in
-  let barcodes = List.map parse_barcode lines in
-  let answers = List.map min_instrs barcodes in
-  List.fold_left ((+)) 0 answers
-  |> Format.printf "answer: %d@."
+  let barcode = List.map parse_barcode lines |> List.flatten in
+  min_instrs barcode
+  |> Format.printf "%d@."
 
 
