@@ -27,10 +27,6 @@ let button_of_string s =
 
 let init = "0"
 
-(* let int_of_string s = *)
-(*   Format.eprintf "ios %s@." s; *)
-(*   int_of_string s *)
-
 let press button state =
   match button with
   | Append s -> if state = "0" then s else state ^ s
@@ -52,13 +48,6 @@ let press button state =
   let state' = press button state in
   if String.length state' > 4 then state else state'
 
-let () =
-  let s' = init |> press (Append "9") |> press Oct |> press Bksp in
-  let s'' = init |> press (Append "9") |> press (Div "2") |> press (Div "2") in
-  Format.eprintf "state: %s@." s';
-  Format.eprintf "state: %s@." s''
-
-module IntSet = Set.Make (Int)
 module StringSet = Set.Make (String)
 
 let grow buttons states =
@@ -74,6 +63,7 @@ let rec fixpoint buttons states =
   else fixpoint buttons states'
 
 let () =
+  (* check example *)
   let buttons =
     [ Append "9"; Mult "9"; Div "2"; Subst ("1", "9"); Oct; Bksp ]
   in
@@ -94,85 +84,12 @@ let () =
   |> Format.eprintf "%d@."
 
 
-let () =
-  let buttons =
-    [ Append "9"; Mult "9"; Div "2"; Subst ("1", "9"); Oct; Bksp ]
-  in
-  let one =
-    buttons
-    |> List.map (fun button -> press button init)
-    |> List.map int_of_string
-  in
-  let two =
-    buttons
-    |> List.map (fun b1 ->
-        buttons
-        |> List.map (fun b2 ->
-            List.fold_left (fun state curr -> press curr state) init [ b1; b2 ]))
-    |> List.flatten |> List.map int_of_string
-  in
-
-  let three =
-    buttons
-    |> List.map (fun b1 ->
-        buttons
-        |> List.map (fun b2 ->
-            buttons
-            |> List.map (fun b3 ->
-                List.fold_left
-                  (fun state curr -> press curr state)
-                  init [ b1; b2; b3 ])))
-    |> List.flatten |> List.flatten |> List.map int_of_string
-  in
-
-  let sum =
-    IntSet.of_list (one @ two @ three)
-    |> IntSet.to_list |> List.fold_left ( + ) 0
-  in
-
-  Format.printf "%d@." sum
-
 let read_file filename =
   In_channel.with_open_text filename In_channel.input_all |> String.trim
 
 let () =
   let buttons = read_file "./input-5" |> String.split_on_char ' ' |> List.map button_of_string in
-  let one =
-    buttons
-    |> List.map (fun button -> press button init)
-    |> List.map int_of_string
-  in
-  let two =
-    buttons
-    |> List.map (fun b1 ->
-        buttons
-        |> List.map (fun b2 ->
-            List.fold_left (fun state curr -> press curr state) init [ b1; b2 ]))
-    |> List.flatten |> List.map int_of_string
-  in
-
-  let three =
-    buttons
-    |> List.map (fun b1 ->
-        buttons
-        |> List.map (fun b2 ->
-            buttons
-            |> List.map (fun b3 ->
-                List.fold_left
-                  (fun state curr -> press curr state)
-                  init [ b1; b2; b3 ])))
-    |> List.flatten |> List.flatten |> List.map int_of_string
-  in
-
-  let sum =
-    IntSet.of_list (one @ two @ three)
-    |> IntSet.to_list |> List.fold_left ( + ) 0
-  in
-
-  Format.printf "%d@." sum;
-
   let state = StringSet.singleton init in
-
   state
   |> fixpoint buttons 
   |> StringSet.to_list
