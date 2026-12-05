@@ -27,9 +27,9 @@ let button_of_string s =
 
 let init = "0"
 
-let int_of_string s =
-  Format.eprintf "ios %s@." s;
-  int_of_string s
+(* let int_of_string s = *)
+(*   Format.eprintf "ios %s@." s; *)
+(*   int_of_string s *)
 
 let press button state =
   match button with
@@ -48,6 +48,10 @@ let press button state =
       let len = String.length state in
       if len = 1 then init else String.sub state 0 (len - 1)
 
+let press button state =
+  let state' = press button state in
+  if String.length state' > 4 then state else state'
+
 let () =
   let s' = init |> press (Append "9") |> press Oct |> press Bksp in
   let s'' = init |> press (Append "9") |> press (Div "2") |> press (Div "2") in
@@ -55,6 +59,40 @@ let () =
   Format.eprintf "state: %s@." s''
 
 module IntSet = Set.Make (Int)
+module StringSet = Set.Make (String)
+
+let grow buttons states =
+  StringSet.to_list states
+  |> List.map (fun state ->
+         buttons |> List.map (fun button -> press button state))
+  |> List.flatten
+  |> StringSet.of_list
+
+let rec fixpoint buttons states =
+  let states' = grow buttons states in
+  if states' = states then states'
+  else fixpoint buttons states'
+
+let () =
+  let buttons =
+    [ Append "9"; Mult "9"; Div "2"; Subst ("1", "9"); Oct; Bksp ]
+  in
+  init
+  |> StringSet.singleton
+  |> grow buttons
+  |> grow buttons
+  |> grow buttons
+  |> StringSet.to_list
+  |> List.map int_of_string
+  |> List.fold_left ((+)) 0
+  |> Format.eprintf "%d@.";
+
+  fixpoint buttons (StringSet.singleton init)
+  |> StringSet.to_list
+  |> List.map int_of_string
+  |> List.fold_left ((+)) 0
+  |> Format.eprintf "%d@."
+
 
 let () =
   let buttons =
@@ -131,9 +169,15 @@ let () =
     |> IntSet.to_list |> List.fold_left ( + ) 0
   in
 
-  Format.printf "%d@." sum
-  
-  
-  
+  Format.printf "%d@." sum;
+
+  let state = StringSet.singleton init in
+
+  state
+  |> fixpoint buttons 
+  |> StringSet.to_list
+  |> List.map int_of_string
+  |> List.fold_left ((+)) 0
+  |> Format.eprintf "%d@."
 
 (* every number that they can reach with at most 3 button presses *)
