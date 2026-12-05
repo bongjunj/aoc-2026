@@ -36,6 +36,14 @@ let walk instr curr =
   in
   loop 1 (next_waypoint curr)
 
+let total_distance program =
+  List.fold_left
+    (fun (dist, curr) instr ->
+      let steps, dest = walk instr curr in
+      Format.printf "steps: %d, dest: %s@." steps (waypoint_to_string dest);
+      (dist + steps, dest))
+    (0, Red) program
+
 let read_file filename =
   In_channel.with_open_text filename In_channel.input_all |> String.trim
 
@@ -45,13 +53,7 @@ let () =
     input |> String.to_seq |> List.of_seq |> List.map parse_instruction
   in
 
-  let total, curr =
-    List.fold_left
-      (fun (dist, curr) instr ->
-        let steps, dest = walk instr curr in
-        Format.printf "steps: %d, dest: %s@." steps (waypoint_to_string dest);
-        (dist + steps, dest))
-      (0, Red) program
-  in
+  let total, curr = total_distance program in
+
   Format.printf "total: %d@." total;
   Format.printf "curr: %s@." (waypoint_to_string curr)
