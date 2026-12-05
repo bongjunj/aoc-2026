@@ -1,2 +1,6 @@
 input-*
 leaderboard
+*.cmi
+*.cmx
+*.out
+*.o
