@@ -38,13 +38,12 @@ let propagate barcode step =
   let len = Array.length state in
   for i = 0 to len - 1 do
     let color = state.(i) in
-  if color <> Unknown then (
-    
-    let j = ref i in
-    while !j < len do
-      subst state color !j;
-      j := !j + step
-    done)
+    if color <> Unknown then
+      let j = ref i in
+      while !j < len do
+        subst state color !j;
+        j := !j + step
+      done
   done;
   true
 
@@ -59,7 +58,4 @@ let min_instrs barcode =
 let () =
   let lines = In_channel.with_open_text "./input-4" In_channel.input_lines in
   let barcode = List.map parse_barcode lines |> List.flatten in
-  min_instrs barcode
-  |> Format.printf "%d@."
-
-
+  min_instrs barcode |> Format.printf "%d@."
