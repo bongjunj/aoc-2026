@@ -34,18 +34,18 @@ let program_to_string prog =
   List.map waypoint_to_string prog
   |> String.concat ""
 
+(** distance from curr to instr *)
 let walk instr curr =
   let rec loop cntr curr =
-    if curr = instr then (cntr, curr) else loop (cntr + 1) (next_waypoint curr)
+    if curr = instr then cntr else loop (cntr + 1) (next_waypoint curr)
   in
   loop 1 (next_waypoint curr)
 
 let total_distance program =
   List.fold_left
     (fun (dist, curr) instr ->
-      let steps, dest = walk instr curr in
-      (* Format.printf "steps: %d, dest: %s@." steps (waypoint_to_string dest); *)
-      (dist + steps, dest))
+      let steps = walk instr curr in
+      (dist + steps, instr))
     (0, Red) program
 
 module Counter = struct
@@ -76,15 +76,16 @@ let farthest curr instr_counter =
   let keys = Counter.keys instr_counter in
   let distances =
     keys
-    |> List.map (fun key -> (key, walk key curr |> fst))
+    |> List.map (fun key -> (key, walk key curr))
     |> List.sort (fun (k1, dist1) (k2, dist2) -> dist2 - dist1)
-    (* |> List.map (fun (k, d) -> Format.eprintf "k: %s, d: %d@." (waypoint_to_string k) d; (k, d)) *)
   in
 
   distances |> List.hd
 
 let rearrange program =
-  (* can be solved greedily? *)
+  (* greedy works! any non-greedy choice always leads to suboptimal results.
+     compare "rrv" and "rvr". In "rvr", "v" is a stop-by in the middle of the two reds.
+     it is always better to go a full cycle! *)
   let instr_counter =
     program
     |> List.fold_left (fun cntr n -> Counter.counter n cntr) Counter.empty
