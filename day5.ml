@@ -62,6 +62,8 @@ let rec fixpoint buttons states =
   if states' = states then states'
   else fixpoint buttons states'
 
+(*******************************************************************)
+
 let () =
   (* check example *)
   let buttons =
