@@ -30,6 +30,10 @@ let waypoint_to_string = function
   | Blue -> "b"
   | Violet -> "v"
 
+let program_to_string prog =
+  List.map waypoint_to_string prog
+  |> String.concat ""
+
 let walk instr curr =
   let rec loop cntr curr =
     if curr = instr then (cntr, curr) else loop (cntr + 1) (next_waypoint curr)
@@ -104,11 +108,14 @@ let rearrange program =
 let read_file filename =
   In_channel.with_open_text filename In_channel.input_all |> String.trim
 
+let program_of_string input =
+  input |> String.to_seq |> List.of_seq |> List.map parse_instruction
+  
 let () =
-  let input = read_file "input-2" in
-  let program =
-    input |> String.to_seq |> List.of_seq |> List.map parse_instruction
-  in
+  let program = program_of_string (read_file "input-2") in
+  let rearranged_test1 = rearrange (program_of_string "vrvbvg") in
+  Format.eprintf "test1: %s@." (program_to_string rearranged_test1);
+  
   let rearranged = rearrange program in
   List.iter (fun wp -> Format.eprintf "%s" (waypoint_to_string wp)) rearranged;
   Format.eprintf "@.";
@@ -121,3 +128,4 @@ let () =
   let ra_total, ra_curr = total_distance rearranged in
   Format.printf "total: %d@." ra_total;
   Format.printf "curr: %s@." (waypoint_to_string ra_curr)
+
