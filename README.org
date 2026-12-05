@@ -1,0 +1,8 @@
+# aoc 2026
+
+https://adventofcode.com/2026/
+
+you can run the solutions like this:
+#+begin_src
+  ocaml ./day1.ml
+#+end_src
