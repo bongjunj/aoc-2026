@@ -6,6 +6,25 @@ type button =
   | Oct
   | Bksp
 
+let button_of_string s =
+  match s with
+  | "[oct]" -> Oct
+  | "[bksp]" -> Bksp
+  | s ->
+      let c = String.get s 1 in
+      if c = '*' then
+        let n = String.get s 2 in
+        Mult (String.make 1 n)
+      else if c = '/' then
+        let n = String.get s 2 in
+        Div (String.make 1 n)
+      else
+        let k = String.get s 2 in
+        if k = ']' then Append (String.make 1 c)
+        else
+          let d = String.get s 4 in
+          Subst (String.make 1 c, String.make 1 d)
+
 let init = "0"
 
 let int_of_string s =
@@ -41,8 +60,6 @@ let () =
   let buttons =
     [ Append "9"; Mult "9"; Div "2"; Subst ("1", "9"); Oct; Bksp ]
   in
-  (* 0 button pressed: 0 *)
-  (* 1 button pressed *)
   let one =
     buttons
     |> List.map (fun button -> press button init)
@@ -76,5 +93,47 @@ let () =
   in
 
   Format.printf "%d@." sum
+
+let read_file filename =
+  In_channel.with_open_text filename In_channel.input_all |> String.trim
+
+let () =
+  let buttons = read_file "./input-5" |> String.split_on_char ' ' |> List.map button_of_string in
+  let one =
+    buttons
+    |> List.map (fun button -> press button init)
+    |> List.map int_of_string
+  in
+  let two =
+    buttons
+    |> List.map (fun b1 ->
+        buttons
+        |> List.map (fun b2 ->
+            List.fold_left (fun state curr -> press curr state) init [ b1; b2 ]))
+    |> List.flatten |> List.map int_of_string
+  in
+
+  let three =
+    buttons
+    |> List.map (fun b1 ->
+        buttons
+        |> List.map (fun b2 ->
+            buttons
+            |> List.map (fun b3 ->
+                List.fold_left
+                  (fun state curr -> press curr state)
+                  init [ b1; b2; b3 ])))
+    |> List.flatten |> List.flatten |> List.map int_of_string
+  in
+
+  let sum =
+    IntSet.of_list (one @ two @ three)
+    |> IntSet.to_list |> List.fold_left ( + ) 0
+  in
+
+  Format.printf "%d@." sum
+  
+  
+  
 
 (* every number that they can reach with at most 3 button presses *)
