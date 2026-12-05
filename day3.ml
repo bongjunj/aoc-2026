@@ -37,10 +37,59 @@ let pairs arr =
 
 let tree_pairs row = row |> tree_columns |> pairs
 
-(* each row detect every tuples *)
-(*   every tuple (x1, x2) -> jump (x2 - x1) rows (y + (x2 - x1)) *)
-(* -> in that row, do check (x1, x2) exist () *)
+let exists x y forest =
+  let len = Array.length forest in
+  0 <= x && x < len && 0 <= y && y < len && forest.(x).(y) = Tree
+
+(* look for pair points in the right-bottom rectangle *)
+let find_pairs i j forest =
+  let len = Array.length forest in
+  let result = ref [] in
+  for i' = i to len - 1 do
+    for j' = j + 1 to len - 1 do
+      if forest.(i').(j') = Tree then result := (i', j') :: !result
+    done
+  done;
+  !result |> List.rev
+
 let count_squares forest =
+  let len = Array.length forest in
+  let count = ref 0 in
+  for i = 0 to len - 1 do
+    for j = 0 to len - 1 do
+      if forest.(i).(j) = Tree then (
+        Format.eprintf "i: %d, j: %d@." i j;
+        let pairs = find_pairs i j forest in
+        let squares =
+          pairs
+          |> List.filter (fun (i', j') ->
+              (* Format.eprintf "i': %d, j': %d@." i' j'; *)
+              let dx = j' - j in
+              let dy = i' - i in
+
+              (* Format.eprintf "i + dx: %d, j - dy: %d@." (i + dx) (j - dy); *)
+              (* Format.eprintf "i' + dx: %d, j' - dy: %d@." (i' + dx) (j' - dy); *)
+
+              (* check the pair can construct a rectangle *)
+              let matched =
+                dx > 0
+                && exists (i + dx) (j - dy) forest
+                && exists (i' + dx) (j' - dy) forest
+              in
+              if matched then (
+                Format.eprintf "matched (i: %d, j: %d, i': %d, j': %d)!@." i j
+                  i' j';
+                true)
+              else false)
+          |> List.length
+        in
+        count := squares + !count)
+    done
+  done;
+
+  !count
+
+let count_square_old forest =
   forest
   |> Array.mapi (fun r row ->
       let tuples = tree_pairs row in
@@ -63,14 +112,30 @@ let () =
   let forest = parse_forest input in
   let cnt = count_squares forest in
   Format.eprintf "cnt: %d@." cnt;
-  assert (cnt = 5)
+  assert (cnt = 6)
 
 let () =
-  let input = [ "#####"; "#####"; "#####"; "#####"; "#####" ] in
+  let input =
+    [
+      "#######";
+      "#######";
+      "#######";
+      "#######";
+      "#######";
+      "#######";
+      "#######";
+    ]
+  in
   let forest = parse_forest input in
   let cnt = count_squares forest in
   Format.eprintf "cnt: %d@." cnt;
-  assert (cnt = 30)
+  assert (cnt = 196)
+
+let () =
+  let input = [ "#.###"; ".##.#"; "##.##"; ".#.#."; ".##.#" ] in
+  let forest = parse_forest input in
+  let cnt = count_squares forest in
+  assert (cnt = 5)
 
 let () =
   let content = read_file "input-3" in
