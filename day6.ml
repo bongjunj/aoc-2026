@@ -75,6 +75,24 @@ let bfs grid start max_depth =
   done;
   seen
 
+let bfs' grid start =
+  let q = Queue.create () in
+  let seen = Hashtbl.create 64 in
+  Queue.add (start, 0) q;
+  Hashtbl.replace seen start 0;
+
+  while not (Queue.is_empty q) do
+    let node, dist = Queue.pop q in
+    let vs = neighbors grid node in
+    vs
+    |> List.iter (fun v ->
+        if not (Hashtbl.mem seen v) then (
+          Hashtbl.replace seen v (dist + 1);
+          Queue.add (v, dist + 1) q))
+  done;
+  seen
+
+
 let sqrti n = n |> float_of_int |> sqrt |> int_of_float
 
 let corners grid =
@@ -90,14 +108,14 @@ let reduce f lst =
 
 let inter a b =
   let res = Hashtbl.create (Hashtbl.length a) in
-  Hashtbl.iter (fun k () ->
-    if Hashtbl.mem b k then
-      Hashtbl.replace res k ()
-  ) a;
+  Hashtbl.iter (fun k () -> if Hashtbl.mem b k then Hashtbl.replace res k ()) a;
   res
+
+
 
 (***************************************************)
 
+(* part1, find the point reachable from the four corners within sqrt(N) steps *)
 let () =
   let grid = parse_grid "./input-6" in
   grid
@@ -114,4 +132,43 @@ let () =
   in
 
   let intersect = reduce inter reachables in
-  intersect |> Hashtbl.iter (fun k () -> Format.eprintf "intersect: %d@." k)
+  intersect |> Hashtbl.iter (fun k () -> Format.eprintf "intersect: %d@." k);
+
+  let d2026 = bfs' grid 2026 in
+  let d1 = Hashtbl.find d2026 1 in (* d(2026, 1) = 35 = |x-47|+|y-30|*)
+  let d2 = Hashtbl.find d2026 2 in (* d(2026, 2) = 12 = |x-29|+|y-59|*)
+  let d3 = Hashtbl.find d2026 3 in (* d(2026, 3) = 39 = |x-56|+|y-35|*)
+  Format.eprintf "%d, %d, %d@." d1 d2 d3;
+
+  let distances_from_1 = bfs' grid 1 in
+  let d12 = Hashtbl.find distances_from_1 2 in
+  Format.eprintf "%d@." d12;
+
+  (* corners: 123, 520, 1321, 1547 *)
+  let d123 = bfs' grid 123 in
+  let d123_520 = Hashtbl.find d123 520 in
+  let d123_1321 = Hashtbl.find d123 1321 in
+  Format.eprintf "%d, %d@." d123_520 d123_1321; 
+
+  let d123_1 = Hashtbl.find d123 1 in
+  let d123_2 = Hashtbl.find d123 2 in
+  let d123_3 = Hashtbl.find d123 3 in
+  Format.eprintf "%d, %d, %d@." d123_1 d123_2 d123_3;
+
+  let d1547 = bfs' grid 1547 in
+  let d1547_1 = Hashtbl.find d1547 1 in
+  let d1547_2 = Hashtbl.find d1547 2 in
+  let d1547_3 = Hashtbl.find d1547 3 in
+  Format.eprintf "%d, %d, %d@." d1547_1 d1547_2 d1547_3;
+
+  let d2026_123 = Hashtbl.find d2026 123 in
+  let d2026_1547 = Hashtbl.find d2026 1547 in
+  let d2026_1321 = Hashtbl.find d2026 1321 in
+  let d2026_520 = Hashtbl.find d2026 520 in
+  Format.eprintf "%d, %d, %d, %d@." d2026_123 d2026_1547 d2026_1321 d2026_520;
+
+  (* and solve the equations by hands... *)
+
+  ()
+
+
