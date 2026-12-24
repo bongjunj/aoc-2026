@@ -26,9 +26,12 @@ let add u v g =
   in
   g |> add_directional u v |> add_directional v u
 
-let parse_file filename =
-  let lines = In_channel.with_open_text filename In_channel.input_lines in
-  List.map parse_line lines
+let read_lines filename =
+  In_channel.with_open_text filename In_channel.input_lines
+
+let parse_grid filename =
+  let lines = List.map parse_line (read_lines filename) in
+  lines
   |> List.fold_left
        (fun g (src, dests) ->
          let dirs = dests |> List.map (fun dst -> (src, dst)) in
@@ -40,12 +43,6 @@ let parse_file filename =
       | [ x1; x2; x3 ] -> Side (x1, x2, x3)
       | [ x1; x2; x3; x4 ] -> Cross (x1, x2, x3, x4)
       | _ -> failwith "Invalid point")
-
-(* let conn_to_string (src, dests) = *)
-(*   let pp_sep fmt () = Format.fprintf fmt "; " in *)
-(*   Format.asprintf "%n -> [%a]" src *)
-(*     (Format.pp_print_list ~pp_sep Format.pp_print_list) *)
-(*     dests *)
 
 let pp_point fmt p =
   match p with
@@ -60,66 +57,61 @@ let neighbors grid node =
   | Side (x1, x2, x3) -> [ x1; x2; x3 ]
   | Cross (x1, x2, x3, x4) -> [ x1; x2; x3; x4 ]
 
-(* TODO: rewrite, easier... *)
-let rec explore grid depth frontier seen =
-  if depth = 0 || IntSet.is_empty frontier then seen
-  else
-    let next_frontier, seen =
-      IntSet.fold
-        (fun node (next_acc, seen_acc) ->
-          List.fold_left
-            (fun (n_acc, s_acc) nb ->
-              if IntSet.mem nb s_acc then (n_acc, s_acc)
-              else (IntSet.add nb n_acc, IntSet.add nb s_acc))
-            (next_acc, seen_acc) (neighbors grid node))
-        frontier (IntSet.empty, seen)
-    in
-    explore grid (depth - 1) next_frontier seen
+let bfs grid start max_depth =
+  let q = Queue.create () in
+  let seen = Hashtbl.create 64 in
+  Queue.add (start, 0) q;
+  Hashtbl.replace seen start ();
+
+  while not (Queue.is_empty q) do
+    let node, depth = Queue.pop q in
+    if depth < max_depth then
+      let vs = neighbors grid node in
+      vs
+      |> List.iter (fun v ->
+          if not (Hashtbl.mem seen v) then (
+            Hashtbl.replace seen v ();
+            Queue.add (v, depth + 1) q))
+  done;
+  seen
+
+let sqrti n = n |> float_of_int |> sqrt |> int_of_float
+
+let corners grid =
+  grid
+  |> IntMap.filter (fun id point ->
+      match point with Corner _ -> true | _ -> false)
+  |> IntMap.bindings |> List.map fst
+
+let reduce f lst =
+  match lst with
+  | hd :: tl -> List.fold_left f hd tl
+  | _ -> failwith "empty list"
+
+let inter a b =
+  let res = Hashtbl.create (Hashtbl.length a) in
+  Hashtbl.iter (fun k () ->
+    if Hashtbl.mem b k then
+      Hashtbl.replace res k ()
+  ) a;
+  res
 
 (***************************************************)
 
-(* the day6 example *)
 let () =
-  let points = parse_file "./input-6" in
-  points
+  let grid = parse_grid "./input-6" in
+  grid
   |> IntMap.iter (fun id point -> Format.printf "%d -> %a@." id pp_point point);
-  let size = IntMap.cardinal points in
-  let reach = sqrt (float_of_int size) |> int_of_float in
+  let size = IntMap.cardinal grid in
+  let reach = sqrti size in
   Format.eprintf "size = %d, reach = %d@." size reach;
-  let corners =
+  let points = corners grid in
+  let reachables =
     points
-    |> IntMap.filter (fun id point ->
-        match point with Corner _ -> true | _ -> false)
-    |> IntMap.bindings |> List.map fst
-  in
-  (* corners |> List.map (fun corner_id -> explore points reach corner_id IntSet.empty) *)
-  (* |> List.iter (fun set -> *)
-  (*   set |> IntSet.iter (fun id -> Format.eprintf "%d, " id); *)
-  (*   Format.eprintf "@."; *)
-  (* ); *)
-  match
-    corners
     |> List.map (fun corner_id ->
         Format.eprintf "corner: %d@." corner_id;
-        explore points (reach - 1) (IntSet.singleton corner_id) (IntSet.singleton corner_id))
-  with
-  | hd :: tl ->
-      List.fold_left IntSet.inter hd tl
-      |> IntSet.iter (fun it -> Format.eprintf "intersect: %d@." it)
-  | _ -> failwith ""
-(* let corners, sides, insides = Lighting.categorize lightings in *)
-(* let max_id, count = Lighting.max_neighbors lightings in *)
-(* Format.printf "%n, %n %n@." (Lighting.IntMap.cardinal lightings) max_id count *)
-(* List.iter (fun conn -> Format.printf "%s@." (conn_to_string conn)) conns *)
+        bfs grid corner_id (reach - 1))
+  in
 
-(* let () = *)
-(*   let conns = read_file "./input-6" |> List.map parse_line in *)
-(*   let lightings = Lighting.of_connections conns in *)
-(*   let max_id, count = Lighting.max_neighbors lightings in *)
-(*   Format.printf "%n, %n %n@." (Lighting.IntMap.cardinal lightings) max_id count *)
-
-(* the size of the grid must be 3, 5, 7, ..., 39, 41 *)
-(* sqrt(1681) -> 41 *)
-(* four corners -> off by (20, 20) *)
-
-(* List.iter (fun conn -> Format.printf "%s@." (conn_to_string conn)) conns *)
+  let intersect = reduce inter reachables in
+  intersect |> Hashtbl.iter (fun k () -> Format.eprintf "intersect: %d@." k)
